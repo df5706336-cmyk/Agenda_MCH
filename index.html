@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Pedidos Avanzada</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Configuración para que Tailwind detecte el cambio de modo oscuro mediante clases
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="text-slate-800 dark:text-slate-200 antialiased min-h-screen pb-12 bg-slate-100 dark:bg-slate-950 transition-colors duration-300 flex flex-col justify-between">
+
+    <div class="w-full">
+        <header class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white shadow-xl mb-8 border-b border-indigo-500/20">
+            <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                        <h1 class="text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-300">Control de Pedidos Comercial</h1>
+                        <p class="text-sm text-slate-400 mt-1">Gestión interna, métricas financieras y alertas programadas</p>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4">
+                        <button id="btnTema" class="bg-slate-800 hover:bg-slate-700 text-slate-200 p-2.5 rounded-xl border border-slate-700 transition-all flex items-center gap-2 text-sm font-medium shadow-md" title="Cambiar tema visual">
+                            <svg id="iconoSol" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 7a5 5 0 100 10 5 5 0 000-10z"></path></svg>
+                            <svg id="iconoLuna" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                            <span id="textoTema">Modo Oscuro</span>
+                        </button>
+
+                        <div class="bg-slate-800/80 backdrop-blur-sm px-4 py-2 rounded-xl border border-slate-700/60 shadow-inner hidden sm:block">
+                            <span class="text-xs text-slate-400 block uppercase font-bold tracking-widest text-center">Estado del Canal</span>
+                            <span class="text-xs font-semibold text-emerald-400 flex items-center justify-center gap-1.5 mt-0.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Almacenamiento Activo
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            
+            <section id="panelNotificaciones" class="hidden bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-500/20 rounded-2xl p-6 shadow-md bg-gradient-to-br from-amber-50/20 to-white dark:from-slate-900 dark:to-slate-900">
+                <div class="flex items-center space-x-2 mb-4">
+                    <div class="p-2 bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400 rounded-lg">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Recordatorios Prioritarios de Entrega</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Alertas automáticas programadas para 1 y 3 días hábiles de margen</p>
+                    </div>
+                </div>
+                <div id="contenedorAlertas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    </div>
+            </section>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-6 border border-slate-200/80 dark:border-slate-800 transition-all hover:shadow-md">
+                    <p class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Volumen de Ventas Bruto</p>
+                    <p class="text-3xl font-extrabold text-slate-900 dark:text-white mt-2 tracking-tight" id="metricaTotalVentas">$0.00</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-6 border border-slate-200/80 dark:border-slate-800 transition-all hover:shadow-md">
+                    <p class="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Inversión Logística (Costos)</p>
+                    <p class="text-3xl font-extrabold text-slate-900 dark:text-white mt-2 tracking-tight" id="metricaTotalCostos">$0.00</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-md p-6 border border-emerald-200 dark:border-emerald-500/20 bg-gradient-to-br from-emerald-50/40 to-white dark:from-emerald-950/10 dark:to-slate-900 transition-all hover:shadow-lg">
+                    <p class="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Margen Neto de Ganancias</p>
+                    <p class="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2 tracking-tight" id="metricaTotalGanancias">$0.00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                
+                <div class="lg:col-span-1">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 sticky top-6">
+                        <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                            <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Datos del Pedido
+                        </h2>
+                        
+                        <form id="formPedido" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Fecha Programada de Entrega *</label>
+                                <input type="date" id="fechaEntrega" required class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Identificación del Cliente *</label>
+                                <input type="text" id="cliente" required placeholder="Nombre completo" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Número de Contacto / WhatsApp *</label>
+                                <input type="tel" id="telefono" required placeholder="Ej. 7777-1234" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Ítems / Descripción del Producto *</label>
+                                <textarea id="producto" required rows="2" placeholder="Detalle del pedido..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition resize-none text-slate-900 dark:text-white"></textarea>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Costo Base ($) *</label>
+                                    <input type="number" id="precioCosto" required step="0.01" min="0" placeholder="0.00" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Precio Venta ($) *</label>
+                                    <input type="number" id="precioVenta" required step="0.01" min="0" placeholder="0.00" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1">Destino o Canal de Venta *</label>
+                                <input type="text" id="direccion" required placeholder="Dirección física o red social" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:focus:ring-indigo-400/10 focus:border-indigo-500 dark:focus:border-indigo-400 transition text-slate-900 dark:text-white">
+                            </div>
+
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600 text-white font-semibold text-sm py-3 px-4 rounded-xl shadow-md shadow-indigo-600/10 hover:shadow-lg hover:shadow-indigo-600/20 transition-all duration-150 flex items-center justify-center mt-2 gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                Agendar Pedido Sistemático
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/50">
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                                Historial Ejecutivo de Transacciones
+                            </h2>
+                            <span class="bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-400 text-xs font-bold px-3 py-1.5 rounded-xl border border-indigo-100 dark:border-indigo-950" id="contadorPedidos">0 Pedidos</span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold tracking-wider">
+                                        <th class="px-5 py-4">Fecha Entrega</th>
+                                        <th class="px-5 py-4">Cliente / Tel.</th>
+                                        <th class="px-5 py-4">Ítem Comercial</th>
+                                        <th class="px-5 py-4 text-right">Inversión</th>
+                                        <th class="px-5 py-4 text-right">Venta</th>
+                                        <th class="px-5 py-4 text-right">Utilidad</th>
+                                        <th class="px-5 py-4">Destino / Canal</th>
+                                        <th class="px-5 py-4 text-center">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaPedidosBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm text-slate-600 dark:text-slate-300">
+                                    <tr id="filaVacia">
+                                        <td colspan="8" class="text-center py-16 text-slate-400 dark:text-slate-500 italic bg-slate-50/20 dark:bg-slate-900/10">
+                                            No se registran operaciones activas en la agenda comercial.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <footer class="mt-12 text-center w-full">
+        <div class="inline-block px-4 py-2 rounded-xl bg-slate-200/50 dark:bg-slate-900/60 border border-slate-300/40 dark:border-slate-800/80 shadow-sm backdrop-blur-sm">
+            <p class="text-xs font-bold tracking-wide text-slate-500 dark:text-slate-400 uppercase">
+                Desarrollado por <span class="text-indigo-600 dark:text-indigo-400 font-extrabold ml-0.5 transition-colors">Tech Solutions</span>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        let pedidos = JSON.parse(localStorage.getItem('agenda_pedidos_meylin')) || [];
+
+        // Selectores del DOM
+        const formPedido = document.getElementById('formPedido');
+        const tablaPedidosBody = document.getElementById('tablaPedidosBody');
+        const contadorPedidos = document.getElementById('contadorPedidos');
+        const metricaTotalVentas = document.getElementById('metricaTotalVentas');
+        const metricaTotalCostos = document.getElementById('metricaTotalCostos');
+        const metricaTotalGanancias = document.getElementById('metricaTotalGanancias');
+        const panelNotificaciones = document.getElementById('panelNotificaciones');
+        const contenedorAlertas = document.getElementById('contenedorAlertas');
+        
+        // Selectores de Control de Tema
+        const btnTema = document.getElementById('btnTema');
+        const iconoSol = document.getElementById('iconoSol');
+        const iconoLuna = document.getElementById('iconoLuna');
+        const textoTema = document.getElementById('textoTema');
+
+        // Lógica de Inicialización y Alternancia de Modo Oscuro
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            iconoSol.classList.remove('hidden');
+            textoTema.textContent = 'Modo Claro';
+        } else {
+            document.documentElement.classList.remove('dark');
+            iconoLuna.classList.remove('hidden');
+            textoTema.textContent = 'Modo Oscuro';
+        }
+
+        btnTema.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                iconoSol.classList.add('hidden');
+                iconoLuna.classList.remove('hidden');
+                textoTema.textContent = 'Modo Oscuro';
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                iconoLuna.classList.add('hidden');
+                iconoSol.classList.remove('hidden');
+                textoTema.textContent = 'Modo Claro';
+            }
+        });
+
+        // Función matemática para verificar si un día es hábil
+        function esDiaHabil(fecha) {
+            const dia = fecha.getDay();
+            return dia !== 0 && dia !== 6; 
+        }
+
+        // Calcula la distancia exacta en días hábiles entre dos fechas
+        function calcularDiasHabilesEntre(f1, f2) {
+            let fechaInicio = new Date(f1);
+            let fechaFin = new Date(f2);
+            
+            fechaInicio.setHours(0,0,0,0);
+            fechaFin.setHours(0,0,0,0);
+
+            let signo = fechaFin >= fechaInicio ? 1 : -1;
+            if(fechaInicio.getTime() === fechaFin.getTime()) return 0;
+
+            let diasHabiles = 0;
+            let actual = new Date(fechaInicio);
+
+            while (actual.getTime() !== fechaFin.getTime()) {
+                actual.setDate(actual.getDate() + signo);
+                if (esDiaHabil(actual)) {
+                    diasHabiles += signo;
+                }
+            }
+            return diasHabiles;
+        }
+
+        function evaluarAlertasYRecordatorios() {
+            contenedorAlertas.innerHTML = "";
+            const hoy = new Date();
+            hoy.setHours(0,0,0,0);
+            let alertasActivas = 0;
+
+            pedidos.forEach((pedido) => {
+                const fechaEntregaObj = new Date(pedido.fechaEntrega + 'T00:00:00');
+                fechaEntregaObj.setHours(0,0,0,0);
+
+                const diasHabilesFaltantes = calcularDiasHabilesEntre(hoy, fechaEntregaObj);
+
+                let plantillaAlerta = "";
+                
+                if (diasHabilesFaltantes === 3) {
+                    plantillaAlerta = `
+                        <div class="p-4 bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-500 rounded-xl shadow-sm">
+                            <span class="text-[10px] font-bold bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-300 px-2 py-0.5 rounded-md uppercase">Plazo Medio</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-1 truncate">${pedido.cliente}</h4>
+                            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Entrega en <span class="font-bold">3 días hábiles</span> (${pedido.fechaEntrega})</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 italic mt-1 truncate">${pedido.producto}</p>
+                        </div>`;
+                    alertasActivas++;
+                } else if (diasHabilesFaltantes === 1) {
+                    plantillaAlerta = `
+                        <div class="p-4 bg-orange-50 dark:bg-orange-950/40 border-l-4 border-orange-500 rounded-xl shadow-sm animate-pulse">
+                            <span class="text-[10px] font-bold bg-orange-100 dark:bg-orange-900 text-orange-800 dark:text-orange-300 px-2 py-0.5 rounded-md uppercase">Urgente</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-1 truncate">${pedido.cliente}</h4>
+                            <p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5">Entrega programada para <span class="font-bold">mañana</span></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 italic mt-1 truncate">${pedido.producto}</p>
+                        </div>`;
+                    alertasActivas++;
+                } else if (diasHabilesFaltantes === 0) {
+                    plantillaAlerta = `
+                        <div class="p-4 bg-amber-50 dark:bg-amber-950/40 border-l-4 border-amber-500 rounded-xl shadow-sm">
+                            <span class="text-[10px] font-bold bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-300 px-2 py-0.5 rounded-md uppercase">Entrega Hoy</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-1 truncate">${pedido.cliente}</h4>
+                            <p class="text-xs text-slate-700 dark:text-slate-200 mt-0.5">El pedido debe entregarse <span class="font-bold">este día</span></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 italic mt-1 truncate">${pedido.producto}</p>
+                        </div>`;
+                    alertasActivas++;
+                } else if (diasHabilesFaltantes < 0) {
+                    plantillaAlerta = `
+                        <div class="p-4 bg-red-50 dark:bg-red-950/40 border-l-4 border-red-500 rounded-xl shadow-sm">
+                            <span class="text-[10px] font-bold bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-300 px-2 py-0.5 rounded-md uppercase">Retrasado</span>
+                            <h4 class="font-bold text-slate-900 dark:text-white mt-1 truncate">${pedido.cliente}</h4>
+                            <p class="text-xs text-red-700 dark:text-red-400 mt-0.5 font-semibold">Venció hace ${Math.abs(diasHabilesFaltantes)} días hábiles</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 italic mt-1 truncate">${pedido.producto}</p>
+                        </div>`;
+                    alertasActivas++;
+                }
+
+                if (plantillaAlerta !== "") {
+                    contenedorAlertas.innerHTML += plantillaAlerta;
+                }
+            });
+
+            if (alertasActivas > 0) {
+                panelNotificaciones.classList.remove('hidden');
+            } else {
+                panelNotificaciones.classList.add('hidden');
+            }
+        }
+
+        function actualizarInterfaz() {
+            if (pedidos.length === 0) {
+                tablaPedidosBody.innerHTML = `
+                    <tr id="filaVacia">
+                        <td colspan="8" class="text-center py-16 text-slate-400 dark:text-slate-500 italic bg-slate-50/20 dark:bg-slate-900/10">
+                            No se registran operaciones activas en la agenda comercial.
+                        </td>
+                    </tr>`;
+                contadorPedidos.textContent = "0 Pedidos";
+                metricaTotalVentas.textContent = "$0.00";
+                metricaTotalCostos.textContent = "$0.00";
+                metricaTotalGanancias.textContent = "$0.00";
+                panelNotificaciones.classList.add('hidden');
+                return;
+            }
+
+            tablaPedidosBody.innerHTML = "";
+            let totalVentas = 0;
+            let totalCostos = 0;
+            let totalGanancias = 0;
+
+            pedidos.sort((a, b) => new Date(a.fechaEntrega) - new Date(b.fechaEntrega));
+
+            pedidos.forEach((pedido, index) => {
+                totalVentas += pedido.precioVenta;
+                totalCostos += pedido.precioCosto;
+                totalGanancias += pedido.ganancia;
+
+                const fechaObj = new Date(pedido.fechaEntrega + 'T00:00:00');
+                const fechaFormateada = fechaObj.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+                const fila = document.createElement('tr');
+                fila.className = "hover:bg-indigo-50/30 dark:hover:bg-slate-800/50 transition-colors duration-150";
+                fila.innerHTML = `
+                    <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white whitespace-nowrap">${fechaFormateada}</td>
+                    <td class="px-5 py-4">
+                        <div class="font-bold text-slate-900 dark:text-white">${pedido.cliente}</div>
+                        <div class="text-xs text-indigo-600 dark:text-indigo-400 font-medium">${pedido.telefono}</div>
+                    </td>
+                    <td class="px-5 py-4 max-w-xs truncate font-medium text-slate-700 dark:text-slate-300" title="${pedido.producto}">${pedido.producto}</td>
+                    <td class="px-5 py-4 text-right font-mono text-slate-500 dark:text-slate-400">$${pedido.precioCosto.toFixed(2)}</td>
+                    <td class="px-5 py-4 text-right font-mono text-slate-900 dark:text-white font-medium">$${pedido.precioVenta.toFixed(2)}</td>
+                    <td class="px-5 py-4 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50/20 dark:bg-emerald-950/20">$${pedido.ganancia.toFixed(2)}</td>
+                    <td class="px-5 py-4 max-w-xs truncate text-slate-500 dark:text-slate-400" title="${pedido.direccion}">${pedido.direccion}</td>
+                    <td class="px-5 py-4 text-center whitespace-nowrap">
+                        <button onclick="eliminarPedido(${index})" class="text-red-500 hover:text-red-700 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/50 p-2 rounded-xl transition-all duration-150 inline-flex items-center shadow-sm" title="Remover del historial">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-4v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                    </td>
+                `;
+                tablaPedidosBody.appendChild(fila);
+            });
+
+            contadorPedidos.textContent = `${pedidos.length} Pedidos`;
+            metricaTotalVentas.textContent = `$${totalVentas.toFixed(2)}`;
+            metricaTotalCostos.textContent = `$${totalCostos.toFixed(2)}`;
+            metricaTotalGanancias.textContent = `$${totalGanancias.toFixed(2)}`;
+
+            evaluarAlertasYRecordatorios();
+        }
+
+        formPedido.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const fechaEntrega = document.getElementById('fechaEntrega').value;
+            const cliente = document.getElementById('cliente').value.trim();
+            const telefono = document.getElementById('telefono').value.trim();
+            const producto = document.getElementById('producto').value.trim();
+            const precioCosto = parseFloat(document.getElementById('precioCosto').value);
+            const precioVenta = parseFloat(document.getElementById('precioVenta').value);
+            const direccion = document.getElementById('direccion').value.trim();
+
+            const ganancia = precioVenta - precioCosto;
+
+            const nuevoPedido = {
+                fechaEntrega,
+                cliente,
+                telefono,
+                producto,
+                precioCosto,
+                precioVenta,
+                ganancia,
+                direccion
+            };
+
+            pedidos.push(nuevoPedido);
+            localStorage.setItem('agenda_pedidos_meylin', JSON.stringify(pedidos));
+
+            formPedido.reset();
+            actualizarInterfaz();
+        });
+
+        window.eliminarPedido = function(index) {
+            if (confirm("¿Confirmas la remoción de este registro de la base de datos local?")) {
+                pedidos.splice(index, 1);
+                localStorage.setItem('agenda_pedidos_meylin', JSON.stringify(pedidos));
+                actualizarInterfaz();
+            }
+        };
+
+        actualizarInterfaz();
+    </script>
+</body>
+</html>
